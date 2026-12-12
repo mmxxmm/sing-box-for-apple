@@ -86,6 +86,11 @@ enum Database {
                 t.add(column: "autoUpdateOnNetworkChange", .boolean).notNull().defaults(to: false)
             }
         }
+        migrator.registerMigration("add_bypass_vpn_for_update") { db in
+            try db.alter(table: "profiles") { t in
+                t.add(column: "bypassVPNForUpdate", .boolean).notNull().defaults(to: false)
+            }
+        }
         try migrator.migrate(database)
         return database
     }
