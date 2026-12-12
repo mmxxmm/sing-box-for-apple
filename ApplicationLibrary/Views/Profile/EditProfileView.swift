@@ -54,6 +54,7 @@ public struct EditProfileView: View {
                     Toggle("Auto Update", isOn: $profile.autoUpdate)
                     #if os(iOS) || os(tvOS)
                         Toggle("Update on Network Change", isOn: $profile.autoUpdateOnNetworkChange)
+                        Toggle("Bypass VPN for Update", isOn: $profile.bypassVPNForUpdate)
                     #endif
                     FormItem(String(localized: "Auto Update Interval")) {
                         TextField("Auto Update Interval", text: $profile.autoUpdateInterval.stringBinding(defaultValue: 60), prompt: Text("In Minutes"))
@@ -117,6 +118,9 @@ public struct EditProfileView: View {
                     viewModel.markAsChanged()
                 }
                 .onChangeCompat(of: profile.autoUpdate) {
+                    viewModel.markAsChanged()
+                }
+                .onChangeCompat(of: profile.bypassVPNForUpdate) {
                     viewModel.markAsChanged()
                 }
                 .onChangeCompat(of: profile.autoUpdateOnNetworkChange) {
