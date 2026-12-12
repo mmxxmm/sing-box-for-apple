@@ -21,6 +21,7 @@ public final class NewProfileViewModel: BaseViewModel {
     public var autoUpdate = true
     public var autoUpdateInterval: Int32 = 60
     public var autoUpdateOnNetworkChange = false
+    public var bypassVPNForUpdate = false
     public var pickerPresented = false
 
     public let isImport: Bool
@@ -47,6 +48,7 @@ public final class NewProfileViewModel: BaseViewModel {
         fileURL = nil
         remotePath = ""
         autoUpdateOnNetworkChange = false
+        bypassVPNForUpdate = false
     }
 
     public func createProfile(
@@ -109,6 +111,7 @@ public final class NewProfileViewModel: BaseViewModel {
         let autoUpdate = await autoUpdate
         let autoUpdateInterval = await autoUpdateInterval
         let autoUpdateOnNetworkChange = await autoUpdateOnNetworkChange
+        let bypassVPNForUpdate = await bypassVPNForUpdate
 
         if profileType == .local {
             let profileConfigDirectory = FilePath.sharedDirectory.appendingPathComponent("configs", isDirectory: true)
@@ -181,6 +184,7 @@ public final class NewProfileViewModel: BaseViewModel {
             autoUpdate: autoUpdate,
             autoUpdateInterval: autoUpdateInterval,
             autoUpdateOnNetworkChange: profileType == .remote && autoUpdateOnNetworkChange,
+            bypassVPNForUpdate: profileType == .remote && bypassVPNForUpdate,
             lastUpdated: lastUpdated
         )
         try await ProfileManager.create(profile)
