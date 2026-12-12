@@ -20,6 +20,7 @@ public final class NewProfileViewModel: BaseViewModel {
     public var remotePath = ""
     public var autoUpdate = true
     public var autoUpdateInterval: Int32 = 60
+    public var autoUpdateOnNetworkChange = false
     public var pickerPresented = false
 
     public let isImport: Bool
@@ -45,6 +46,7 @@ public final class NewProfileViewModel: BaseViewModel {
         fileImport = false
         fileURL = nil
         remotePath = ""
+        autoUpdateOnNetworkChange = false
     }
 
     public func createProfile(
@@ -106,6 +108,7 @@ public final class NewProfileViewModel: BaseViewModel {
         let remotePath = await remotePath
         let autoUpdate = await autoUpdate
         let autoUpdateInterval = await autoUpdateInterval
+        let autoUpdateOnNetworkChange = await autoUpdateOnNetworkChange
 
         if profileType == .local {
             let profileConfigDirectory = FilePath.sharedDirectory.appendingPathComponent("configs", isDirectory: true)
@@ -177,6 +180,7 @@ public final class NewProfileViewModel: BaseViewModel {
             remoteURL: remoteURL,
             autoUpdate: autoUpdate,
             autoUpdateInterval: autoUpdateInterval,
+            autoUpdateOnNetworkChange: profileType == .remote && autoUpdateOnNetworkChange,
             lastUpdated: lastUpdated
         )
         try await ProfileManager.create(profile)
