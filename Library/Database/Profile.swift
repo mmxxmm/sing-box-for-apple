@@ -18,9 +18,10 @@ public class Profile: Record, Identifiable {
     public var autoUpdate: Bool
     public var autoUpdateInterval: Int32
     public var autoUpdateOnNetworkChange: Bool
+    public var bypassVPNForUpdate: Bool
     public var lastUpdated: Date?
 
-    public init(id: Int64? = nil, name: String, order: UInt32 = 0, type: ProfileType, path: String, remoteURL: String? = nil, autoUpdate: Bool = false, autoUpdateInterval: Int32 = 0, autoUpdateOnNetworkChange: Bool = false, lastUpdated: Date? = nil) {
+    public init(id: Int64? = nil, name: String, order: UInt32 = 0, type: ProfileType, path: String, remoteURL: String? = nil, autoUpdate: Bool = false, autoUpdateInterval: Int32 = 0, autoUpdateOnNetworkChange: Bool = false, bypassVPNForUpdate: Bool = false, lastUpdated: Date? = nil) {
         self.id = id
         self.name = name
         self.order = order
@@ -30,6 +31,7 @@ public class Profile: Record, Identifiable {
         self.autoUpdate = autoUpdate
         self.autoUpdateInterval = autoUpdateInterval
         self.autoUpdateOnNetworkChange = autoUpdateOnNetworkChange
+        self.bypassVPNForUpdate = bypassVPNForUpdate
         self.lastUpdated = lastUpdated
         super.init()
     }
@@ -39,7 +41,7 @@ public class Profile: Record, Identifiable {
     }
 
     enum Columns: String, ColumnExpression {
-        case id, name, order, type, path, remoteURL, autoUpdate, autoUpdateInterval, autoUpdateOnNetworkChange, lastUpdated, userAgent
+        case id, name, order, type, path, remoteURL, autoUpdate, autoUpdateInterval, autoUpdateOnNetworkChange, bypassVPNForUpdate, lastUpdated, userAgent
     }
 
     required init(row: Row) throws {
@@ -52,6 +54,7 @@ public class Profile: Record, Identifiable {
         autoUpdate = row[Columns.autoUpdate] ?? false
         autoUpdateInterval = row[Columns.autoUpdateInterval] ?? 0
         autoUpdateOnNetworkChange = row[Columns.autoUpdateOnNetworkChange] ?? false
+        bypassVPNForUpdate = row[Columns.bypassVPNForUpdate] ?? false
         lastUpdated = row[Columns.lastUpdated] ?? Date()
         try super.init(row: row)
     }
@@ -66,6 +69,7 @@ public class Profile: Record, Identifiable {
         container[Columns.autoUpdate] = autoUpdate
         container[Columns.autoUpdateInterval] = autoUpdateInterval
         container[Columns.autoUpdateOnNetworkChange] = autoUpdateOnNetworkChange
+        container[Columns.bypassVPNForUpdate] = bypassVPNForUpdate
         container[Columns.lastUpdated] = lastUpdated
     }
 
