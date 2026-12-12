@@ -67,7 +67,23 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         private var screenStateObserver: ScreenStateObserver?
     #endif
     #if os(iOS) || os(tvOS)
-        private var profileUpdater: ExtensionProfileUpdater?
+        private var storedProfileUpdater: ExtensionProfileUpdater?
+        private var profileUpdater: ExtensionProfileUpdater? {
+            get {
+                stateLock.lock()
+                defer { stateLock.unlock() }
+                return storedProfileUpdater
+            }
+            set {
+                stateLock.lock()
+                defer { stateLock.unlock() }
+                storedProfileUpdater = newValue
+            }
+        }
+
+        func networkPathDidChange() {
+            profileUpdater?.networkDidChange()
+        }
     #endif
 
     private func applyStartOptions(_ options: [String: NSObject]) throws {
