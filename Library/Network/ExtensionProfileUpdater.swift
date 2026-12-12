@@ -8,6 +8,10 @@
         private var generation = 0
         private var timer: DispatchSourceTimer?
         private var task: Task<Void, Never>?
+        private var networkTimer: DispatchSourceTimer?
+        private var networkChangePending = false
+        private var networkEventGeneration = 0
+        private var active = true
         private var retryProfileID: Int64?
         private var retryDate: Date?
 
@@ -17,22 +21,47 @@
 
         func check() {
             queue.async { [self] in
-                if task != nil {
-                    return
+                active = true
+                startCheck()
+            }
+        }
+
+        func networkDidChange() {
+            queue.async { [self] in
+                guard active else { return }
+                networkEventGeneration += 1
+                let eventGeneration = networkEventGeneration
+                networkTimer?.cancel()
+                let debounce = DispatchSource.makeTimerSource(queue: queue)
+                debounce.schedule(deadline: .now() + .seconds(5))
+                debounce.setEventHandler { [weak self] in
+                    guard let self, active, eventGeneration == networkEventGeneration else { return }
+                    networkTimer?.cancel()
+                    networkTimer = nil
+                    networkChangePending = true
+                    startCheck()
                 }
-                timer?.cancel()
-                timer = nil
-                let generation = generation
-                task = Task {
-                    let nextDate = await run(generation)
-                    queue.async { [self] in
-                        guard generation == self.generation else {
-                            return
-                        }
-                        task = nil
-                        if let nextDate {
-                            schedule(nextDate)
-                        }
+                networkTimer = debounce
+                debounce.resume()
+            }
+        }
+
+        private func startCheck() {
+            guard task == nil else { return }
+            timer?.cancel()
+            timer = nil
+            let generation = generation
+            let networkChange = networkChangePending
+            networkChangePending = false
+            task = Task {
+                let nextDate = await run(generation, networkChange: networkChange)
+                queue.async { [self] in
+                    guard generation == self.generation else { return }
+                    task = nil
+                    if networkChangePending {
+                        startCheck()
+                    } else if let nextDate {
+                        schedule(nextDate)
                     }
                 }
             }
@@ -45,14 +74,20 @@
                 task = nil
                 timer?.cancel()
                 timer = nil
+                networkTimer?.cancel()
+                networkTimer = nil
+                networkChangePending = false
+                networkEventGeneration += 1
+                active = false
             }
         }
 
         private func schedule(_ date: Date) {
             let timer = DispatchSource.makeTimerSource(queue: queue)
             timer.schedule(wallDeadline: .now() + date.timeIntervalSinceNow)
-            timer.setEventHandler { [unowned self] in
-                check()
+            timer.setEventHandler { [weak self] in
+                guard let self, active else { return }
+                startCheck()
             }
             timer.resume()
             self.timer = timer
@@ -75,7 +110,7 @@
             }
         }
 
-        private func run(_ generation: Int) async -> Date? {
+        private func run(_ generation: Int, networkChange: Bool) async -> Date? {
             guard let profileID = currentProfileID() else {
                 return nil
             }
@@ -89,30 +124,32 @@
                 provider.writeMessage("(profile-updater) load profile: \(error.localizedDescription)")
                 return Date(timeIntervalSinceNow: Profile.minAutoUpdateInterval)
             }
-            guard profile.type == .remote, profile.autoUpdate else {
+            let forced = networkChange && profile.autoUpdateOnNetworkChange
+            guard profile.type == .remote, profile.autoUpdate || forced else {
                 return nil
             }
             let retryDate = queue.sync {
                 retryProfileID == profileID ? self.retryDate : nil
             }
-            if let retryDate, retryDate > Date() {
+            if !forced, let retryDate, retryDate > Date() {
                 return retryDate
             }
             let interval = profile.autoUpdateIntervalOrDefault
-            if let lastUpdated = profile.lastUpdated, lastUpdated.addingTimeInterval(interval) > Date() {
+            if !forced, let lastUpdated = profile.lastUpdated, lastUpdated.addingTimeInterval(interval) > Date() {
                 return lastUpdated.addingTimeInterval(interval)
             }
             do {
-                try await update(profile, generation: generation)
+                try await update(profile, generation: generation, networkChange: forced)
                 queue.sync {
                     retryProfileID = nil
                     self.retryDate = nil
                 }
-                return Date(timeIntervalSinceNow: interval)
+                return profile.autoUpdate ? Date(timeIntervalSinceNow: interval) : nil
             } catch is CancellationError {
                 return nil
             } catch {
                 provider.writeMessage("(profile-updater) update profile \(profile.name): \(error.localizedDescription)")
+                guard profile.autoUpdate else { return nil }
                 let nextDate = Date(timeIntervalSinceNow: Profile.minAutoUpdateInterval)
                 queue.sync {
                     retryProfileID = profileID
@@ -122,7 +159,7 @@
             }
         }
 
-        private func update(_ profile: Profile, generation: Int) async throws {
+        private func update(_ profile: Profile, generation: Int, networkChange: Bool) async throws {
             let profileID = profile.mustID
             let remoteContent = try await fetch(profile.remoteURL)
             try ensureCurrent(generation, profileID)
@@ -133,7 +170,7 @@
                     throw error
                 }
             }
-            guard let latestProfile = try await ProfileManager.get(profileID), latestProfile.autoUpdate, latestProfile.remoteURL == profile.remoteURL else {
+            guard let latestProfile = try await ProfileManager.get(profileID), (networkChange ? latestProfile.autoUpdateOnNetworkChange : latestProfile.autoUpdate), latestProfile.remoteURL == profile.remoteURL else {
                 throw CancellationError()
             }
             let oldContent = try await latestProfile.readAsync()
