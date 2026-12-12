@@ -52,6 +52,9 @@ public struct EditProfileView: View {
                         #endif
                     }
                     Toggle("Auto Update", isOn: $profile.autoUpdate)
+                    #if os(iOS) || os(tvOS)
+                        Toggle("Update on Network Change", isOn: $profile.autoUpdateOnNetworkChange)
+                    #endif
                     FormItem(String(localized: "Auto Update Interval")) {
                         TextField("Auto Update Interval", text: $profile.autoUpdateInterval.stringBinding(defaultValue: 60), prompt: Text("In Minutes"))
                             .multilineTextAlignment(.trailing)
@@ -114,6 +117,9 @@ public struct EditProfileView: View {
                     viewModel.markAsChanged()
                 }
                 .onChangeCompat(of: profile.autoUpdate) {
+                    viewModel.markAsChanged()
+                }
+                .onChangeCompat(of: profile.autoUpdateOnNetworkChange) {
                     viewModel.markAsChanged()
                 }
                 .disabled(viewModel.isLoading)
