@@ -81,6 +81,11 @@ enum Database {
                 t.column("secret", .text).notNull().defaults(to: "")
             }
         }
+        migrator.registerMigration("add_network_change_profile_update") { db in
+            try db.alter(table: "profiles") { t in
+                t.add(column: "autoUpdateOnNetworkChange", .boolean).notNull().defaults(to: false)
+            }
+        }
         try migrator.migrate(database)
         return database
     }
