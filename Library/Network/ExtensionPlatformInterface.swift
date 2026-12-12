@@ -333,6 +333,9 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         if networkPath == lastNetworkPath {
             return
         }
+        #if os(iOS) || os(tvOS)
+            let hadPreviousPath = lastNetworkPath != nil
+        #endif
         lastNetworkPath = networkPath
         guard path.status != .unsatisfied,
               let defaultInterface = path.availableInterfaces.first
@@ -341,6 +344,11 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             return
         }
         listener.updateDefaultInterface(defaultInterface.name, interfaceIndex: Int32(defaultInterface.index), isExpensive: path.isExpensive, isConstrained: path.isConstrained)
+        #if os(iOS) || os(tvOS)
+            if hadPreviousPath, path.status == .satisfied {
+                tunnel.networkPathDidChange()
+            }
+        #endif
     }
 
     private func describeNetworkPath(_ path: Network.NWPath) -> String {
