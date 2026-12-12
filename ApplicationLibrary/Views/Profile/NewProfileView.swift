@@ -124,6 +124,7 @@ public struct NewProfileView: View {
                     Toggle("Auto Update", isOn: $viewModel.autoUpdate)
                     #if os(iOS) || os(tvOS)
                         Toggle("Update on Network Change", isOn: $viewModel.autoUpdateOnNetworkChange)
+                        Toggle("Bypass VPN for Update", isOn: $viewModel.bypassVPNForUpdate)
                     #endif
                     FormItem(String(localized: "Auto Update Interval")) {
                         TextField("Auto Update Interval", text: $viewModel.autoUpdateInterval.stringBinding(defaultValue: 60), prompt: Text("In Minutes"))
