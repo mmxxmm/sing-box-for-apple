@@ -122,6 +122,9 @@ public struct NewProfileView: View {
                         #endif
                     }
                     Toggle("Auto Update", isOn: $viewModel.autoUpdate)
+                    #if os(iOS) || os(tvOS)
+                        Toggle("Update on Network Change", isOn: $viewModel.autoUpdateOnNetworkChange)
+                    #endif
                     FormItem(String(localized: "Auto Update Interval")) {
                         TextField("Auto Update Interval", text: $viewModel.autoUpdateInterval.stringBinding(defaultValue: 60), prompt: Text("In Minutes"))
                             .multilineTextAlignment(.trailing)
